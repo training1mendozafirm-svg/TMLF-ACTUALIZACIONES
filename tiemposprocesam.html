@@ -512,22 +512,27 @@ function bio(page, t, min, max, o = {}) {
     start: o.start === undefined ? "Recibos iniciales" : o.start, obs: [BIO_OBS].concat(o.obs || []), kind: "uscis", page, flags: o.flags };
 }
 
+/* Fuente de cada dato: número = página del PDF; "act" = actualización del documento (dic. 2026) */
+const pg = v => v === "act" ? "Act. dic 2026" : "p. " + v;
+const NO_ESC_UPD = "En la actualización del documento (dic. 2026) esta etapa ya no tiene criterio de escalamiento.";
+
 /* Procesos --------------------------------------------------------------- */
 const PROCESSES = [
   {
-    key: "vawa", name: "VAWA", short: "VAWA", pages: "1–3",
+    key: "vawa", name: "VAWA", short: "VAWA", pages: "1–3 · act. dic 2026",
     desc: null,
     forms: ["I-360", "I-765", "I-131", "I-485"],
     notes: [],
     stages: [
       { name: "INICIO DEL CASO", desc: "Se paga Retainer (Enganche)", kind: "interno", page: 1 },
-      ...pre(1),
-      { name: "VAWA INTERVIEW (ENTREVISTA VAWA)", t: "1-2 meses aproximadamente.", ts: "1-2 meses aproximadamente", unit: "meses", min: 1, max: 2,
-        desc: "La entrevista con psicólogos se hace simultáneamente a la recolección de documentos.", conc: "Se realiza simultáneamente a COLLECTING DOCUMENTS", kind: "interno", page: 1 },
-      { name: "DECLARACIÓN", t: "1-3 meses aproximadamente", ts: "1-3 meses aproximadamente", unit: "meses", min: 1, max: 3,
-        desc: "Se trabaja en la declaración", esc: "Después de 4 meses se escala", escN: 4, escU: "meses", kind: "interno", page: 1 },
-      packet(1, "1-3 meses aproximadamente", { esc: "Después de 4 meses se escala", escN: 4, escU: "meses" }),
-      ...rev(1),
+      { name: "Pre-Wellcome interview psic", desc: "Se toma la DCL y se hace la pre-wellcome (Solicitud de documentos) Dura como 3 horas. Sale ensamblado de formas y documentos", kind: "interno", page: "act" },
+      { name: "Fully", desc: "Esta listo para iniciar el ensamblado del paquete. (first draf)", kind: "interno", page: "act" },
+      { name: "Writters", desc: "Se redacta la DCL", kind: "interno", page: "act" },
+      { name: "PACKET ASSAMBLED", desc: "Se junta el First Draft y la declaración para generar un paquete para el case review.", kind: "interno", page: "act",
+        flags: ["En la actualización ya no tiene tiempo ni criterio de escalamiento (antes: 1-3 meses y «Después de 4 meses se escala»)."] },
+      { name: "LSU", desc: "Se hacen las correcciones del primer paquete ensamblado con el atty", kind: "interno", page: "act" },
+      { name: "Pre-case review", desc: "Se solicitan y adicionan ultimos documentos", kind: "interno", page: "act" },
+      ...rev("act", 1).map(s => s.name === "Send to USCIS" ? s : { ...s, esc: undefined, escN: undefined, escU: undefined, escFrom: undefined, flags: [NO_ESC_UPD] }),
       rec(1, "Recibos Iniciales", "AOS y COR I-360/ I-765/ I-131 / I-485 · DA I-360"),
       { name: "Prima Facie", t: "3-4 meses aproximadamente después de recibos iniciales", ts: "3-4 meses aproximadamente", unit: "meses", min: 3, max: 4,
         start: "Recibos iniciales", obs: ["Puede demorar más tiempo de lo aproximado o no nos puede llegar."], kind: "uscis", page: 1 },
@@ -543,8 +548,7 @@ const PROCESSES = [
         unit: "meses", min: 36, max: 47.5, start: "Recibos iniciales", desc: CORRER, kind: "uscis", page: 1 },
       { name: "Se solicita examenes medicos, (RFE)", desc: CORRER, esc: "Puede haber una diferencia de 4 meses de la visa VAWA (se escala al area de RFE)",
         resp: "Área de RFE", kind: "uscis", page: 1,
-        flags: ["La fila no tiene tiempo propio. El texto «47.5 en adelante» aparece al inicio de la página 3, junto a la fila siguiente; validar a qué etapa corresponde.",
-                "La condición «diferencia de 4 meses de la visa VAWA» no indica el evento de referencia exacto."] },
+        flags: ["La condición «diferencia de 4 meses de la visa VAWA» no indica el evento de referencia exacto."] },
       { name: "Información acerca de la entrevista para la residencia.", t: "47.5 en adelante", ts: "47.5 en adelante", unit: null, min: 47.5, max: null,
         start: "No especificado en el documento", desc: CORRER, obs: ["Puede haber una diferencia de 5 meses de la visa VAWA"], kind: "uscis", page: 3,
         flags: ["El tiempo «47.5 en adelante» no indica unidad ni punto de partida. La calculadora no lo evalúa."] },
@@ -572,7 +576,7 @@ const PROCESSES = [
       { name: "llegada del BONA FIDE", t: "12 a 14 meses despues reciboc iniciales", ts: "12 a 14 meses", unit: "meses", min: 12, max: 14, start: "Recibos iniciales",
         desc: "Esta es la respuesta de la I-765", obs: [BONA_TXT], kind: "uscis", page: 5, tags: "bona fide bonafide" },
       { name: "PERMISO DE TRABAJO", t: "16-18 meses aproximadamente después de recibir el bonafide", ts: "16-18 meses aproximadamente", unit: "meses", min: 16, max: 18,
-        start: "Recepción del Bona Fide", desc: "Respuesta de la I-914 · " + CORRER, obs: ["(llega de 4 años)"],
+        start: "Recepción del Bona Fide", desc: "Respuesta de la I-914 · " + CORRER, obs: ["(llega de 4 años)", "Si no se sometió la 765, debemos notificar que hay que trabajar el paquete para el EAD. (ubicada en esta fila en la actualización dic. 2026)"],
         esc: "Pasando los 18 meses se puede solicitar un E-Request (Tier2", escN: 18, escU: "meses", kind: "uscis", page: 5, tags: "EAD",
         flags: ["El umbral de E-Request (18 meses) coincide con el máximo del rango; el documento no aclara si se cuenta desde el Bona Fide."] },
       { name: "SSN (número de seguro social)", esc: SSN_ESC, escN: 4, escU: "meses", kind: "otra", page: 5,
@@ -595,7 +599,7 @@ const PROCESSES = [
       rec(5, "RECIBOS INICIALES", "I-130/ I-765/ I-131/ I-485"),
       bio(5, "3-4 meses aproximadamente después de recibos iniciales", 3, 4),
       { name: "PERMISO DE TRABAJO", t: "13.5-14 meses aproximadamente después de los recibos iniciales.", ts: "13.5-14 meses aproximadamente", unit: "meses", min: 13.5, max: 14,
-        start: "Recibos iniciales", desc: CORRER, obs: ["Si no se sometió la 765, debemos notificar que hay que trabajar el paquete para el EAD. (nota lateral, p. 6)"],
+        start: "Recibos iniciales", desc: CORRER,
         esc: "Pasando los 14 meses se puede solicitar un E-Request (Tier2)", escN: 14, escU: "meses", kind: "uscis", page: 5, tags: "EAD" },
       { name: "PERMISO DE VIAJE", t: "13.5-14 meses aproximadamente después de los recibos iniciales.", ts: "13.5-14 meses aproximadamente", unit: "meses", min: 13.5, max: 14,
         start: "Recibos iniciales", desc: CORRER, kind: "uscis", page: 7 },
@@ -623,6 +627,7 @@ const PROCESSES = [
         flags: ["El criterio dice «90 días» sin indicar si son hábiles o naturales; la calculadora no evalúa ese umbral."] },
       { sub: "Certificación Sup B", name: "CITA CON DVS", t: "1 semana.", ts: "1 semana", unit: "semanas", min: 1, max: 1, start: "Respuesta del Sup B",
         desc: "Ya con la respuesta del Sup B. Se genera un cita con DVS para iniciar el caso de Visa U.", kind: "interno", page: 7 },
+      { sub: "Caso de Visa U", name: "VISA U", desc: "SE INICIA EL CASO DE VISA U", kind: "interno", page: "act" },
       { sub: "Caso de Visa U", name: "COLLECTING DOCUMENTS", t: "Tiempo indefinido (tardará cuánto tiempo el cliente envíe los documentos)", unit: "indef",
         desc: "FOLLOW UP reúne los documentos hasta estar Fully (ya están completos) y RFA, ya está listo para hacer un paquete.", kind: "interno", page: 7 },
       { sub: "Caso de Visa U", name: "VISA U INTERVIEW (ENTREVISTA VISA U)", t: "1 mes", ts: "1 mes", unit: "meses", min: 1, max: 1,
@@ -749,7 +754,7 @@ const PROCESSES = [
       bio(17, "3-4 meses aproximadamente después de recibos iniciales, si USCIS asi lo quiere ( si paso un año despues del vencimiento)", 3, 4,
         { obs: ["Condición documentada: si USCIS así lo quiere (si pasó un año después del vencimiento)."] }),
       { name: "Aprobación", t: "5 meses aproximadamente despues de los Recibos Iniciales", ts: "5 meses aproximadamente", unit: "meses", min: 5, max: 5,
-        start: "Recibos iniciales", esc: "Si pasa los 6 meses se puede solicitar a BO", escN: 6, escU: "meses", kind: "uscis", page: 17,
+        start: "Recibos iniciales", obs: ["Verificar los tiempos"], esc: "Si pasa los 6 meses se puede solicitar a BO", escN: 6, escU: "meses", kind: "uscis", page: 17,
         flags: ["El documento no define la sigla «BO»."] },
     ],
   },
@@ -757,13 +762,14 @@ const PROCESSES = [
     key: "foia", name: "FOIA", short: "FOIA", pages: "17–18",
     desc: "Investigación que se realiza para conocer el Historial criminal y las entradas y salidas en los Estados Unidos",
     forms: [],
-    notes: [{ text: "CONSEJO LEGAL", page: 17 }, { text: "Verificar los tiempos", page: 18 }],
+    notes: [],
     stages: [
       ...pre(17, { collDesc: "reúne los documentos hasta estar Fully (ya están completos)." }), packet(17, "1-3 meses"), ...rev(17),
       { name: "FOIA SERULT", t: "de 3 a 12 meses aproximadamente", ts: "de 3 a 12 meses aproximadamente", unit: "meses", min: 3, max: 12,
         start: "No especificado en el documento", desc: "Se le dice al Cl que debe esperar respuesta",
         esc: "Si pasaon los 12 meses se escala con TL pra resometer el FOIA", escN: 12, escU: "meses", resp: "TL (Team Leader)", kind: "uscis", page: 17,
         flags: ["El documento no indica desde qué evento se cuentan los 3 a 12 meses.", "Este proceso no incluye etapa de recibo inicial en el documento."] },
+      { name: "CONSEJO LEGAL", kind: "interno", page: 17 },
     ],
   },
   {
@@ -772,8 +778,7 @@ const PROCESSES = [
     forms: ["I-751"],
     notes: [
       { text: "No se puede renovar la LPR condicionada y tenemos 90 días antes del vencimiento para meter la solicitud", page: 19 },
-      { text: "En el supuesto que la pareja fallezca o que exista algun detalle en el matrimonio se habilitaria la entrevista I-751 VAWA PLUS con su respectiva DCL. Entrevista donde se analiza porque razon se continua con el proceso si ya no se tiene el vinculo", page: 20,
-        flag: "Nota lateral de la p. 20; la p. 19 contiene I-751 e I-90. Se asigna a I-751 por su contenido; validar." },
+      { text: "En el supuesto que la pareja fallezca o que exista algun detalle en el matrimonio se habilitaria la entrevista I-751 VAWA PLUS con su respectiva DCL. Entrevista donde se analiza porque razon se continua con el proceso si ya no se tiene el vinculo", page: 20 },
     ],
     stages: [
       ...pre(19), packet(19, "1-3 meses"), ...rev(19),
@@ -832,12 +837,15 @@ const PROCESSES = [
 
 /* Auditoría general (además de las banderas por etapa) ------------------- */
 const AUDIT_GENERAL = [
+  { type: "Actualización dic. 2026", page: "act", text: "VAWA cambió su flujo interno: se eliminaron Collecting Documents, RFA, VAWA Interview y Declaración; se agregaron Pre-Wellcome interview psic, Fully, Writters, LSU y Pre-case review. Packet Assambled ya no tiene tiempo, y Packet, Case Review, Attorney Review, Final Review y Ready to print ya no tienen criterio de escalamiento en VAWA." },
+  { type: "Actualización dic. 2026", page: "act", text: "Notas reubicadas: «Si no se sometió la 765…» pasa de REG AOS a Visa T (Permiso de trabajo); «Verificar los tiempos» pasa de FOIA a DACA (Aprobación); «Consejo legal» es una etapa de FOIA; la nota VAWA PLUS queda confirmada en I-751; «47.5 en adelante» corresponde a la entrevista para la residencia (VAWA). Visa U incluye la fila «VISA U · Se inicia el caso de Visa U»." },
+  { type: "Actualización dic. 2026", page: "act", text: "Las nuevas etapas de VAWA usan «DCL», «LSU» y «Writters» sin definición. «Dura como 3 horas» (Pre-Wellcome) está en la descripción y no se usa como tiempo de etapa." },
   { type: "Texto repetido", page: "Varias", text: "La descripción de PACKET ASSAMBLED («Se junta el First Draft y la declaración…») y de CASE REVIEW («revisión de la declaración con el cliente») se repite en procesos que no tienen etapa de declaración documentada (REG AOS, I-130 consular, PIP Army, PIP Biden, DACA, FOIA, I-751, I-90, N-400, N-600)." },
   { type: "Punto de partida", page: "Varias", text: "Los tiempos internos (Declaración, Packet, Attorney Review, Final Review, Ready to print) no indican desde qué evento se cuentan. Los criterios «Después de N meses se escala» tampoco lo indican." },
   { type: "Término sin definir", page: "11, 13, 15, 17", text: "La sigla «BO» se usa en «se puede solicitar a BO» y no se define en el documento." },
   { type: "Término sin definir", page: "Varias", text: "«Turnar», «Tier2», «TL», «Cl/CL» y «DCL» se usan sin definición en el documento." },
   { type: "Posible error tipográfico", page: "1–23", text: "Se conservan sin corregir: «ASSAMBLED», «first draf», «VASA T», «1 mess», «reciboc», «madamente», «Psycologos», «REG. OAS», «SERULT», «pasaon», «pra resometer», «Narualización», «Recidencia», «I-458» (lista de formularios de K-1)." },
-  { type: "Notas laterales", page: "6, 10, 12, 18, 20", text: "Las páginas pares contienen notas laterales. Se asignaron al proceso de la página anterior según su contenido; la nota I-824 (p. 12) habla de NVC y se ubicó en Proceso Consular aunque la p. 11 también inicia PIP Army." },
+  { type: "Notas laterales", page: "10, 12", text: "La nota I-824 (p. 12) habla de NVC y se ubica en Proceso Consular, como en la actualización del documento." },
   { type: "Descripción", page: "11", text: "PIP Army se describe como «El proceso consular permite…», aunque es un Parole in Place." },
   { type: "Unidades", page: "1, 3, 7, 11", text: "Conviven días hábiles (recibos iniciales, respuesta del DPT), días naturales (Missing Receipts) y días sin tipo (respuesta DPT 90 días, residencia consular 90 días). No se convierten entre sí." },
 ];
@@ -931,7 +939,7 @@ function stageSummary(s) {
     s.desc ? `Descripción: ${s.desc}` : null,
     ...s.obs.map(o => `Observación: ${o}`),
     `Escalamiento: ${s.esc ? s.esc + (s.resp ? ` (Responsable: ${s.resp})` : "") + ` [${e.modal}]` : NO_ESC}`,
-    `Fuente: CS Tiempos de Procesamiento, p. ${s.page}`,
+    `Fuente: CS Tiempos de Procesamiento, ${pg(s.page)}`,
   ].filter(Boolean).join("\n");
 }
 
@@ -1061,7 +1069,7 @@ function Home({ setProc, onKeyword }) {
     </div>
     <div className="cards">
       ${PROCESSES.map(p => html`<button key=${p.key} className="pcard" onClick=${() => setProc(p.key)}>
-        <span className="pcard-top"><span className="pcard-name">${p.name}</span><span className="pcard-pg">p. ${p.pages}</span></span>
+        <span className="pcard-top"><span className="pcard-name">${p.name}</span><span className="pcard-pg">${pg(p.pages)}</span></span>
         ${p.fullName && html`<span className="pcard-full">${p.fullName}</span>`}
         <span className="pcard-desc">${p.desc || "Sin descripción en el documento fuente."}</span>
         <span className="pcard-forms">${p.forms.slice(0, 5).map(f => html`<span key=${f} className="form">${f}</span>`)}</span>
@@ -1089,7 +1097,7 @@ function ProcHead({ p, compact }) {
   return html`<header className="phead">
     <div className="phead-row">
       <div>
-        <div className="eyebrow">Proceso · p. ${p.pages}</div>
+        <div className="eyebrow">Proceso · ${pg(p.pages)}</div>
         <h2 className="phead-title">${p.name}${p.fullName ? html`<span className="phead-full"> ${p.fullName}</span>` : null}</h2>
       </div>
       ${compact && (p.desc || p.notes.length || p.variants) && html`<button className="btn-ghost" onClick=${() => setOpen(!open)} aria-expanded=${open}>${open ? "Ocultar contexto" : "Ver descripción y notas"}</button>`}
@@ -1099,7 +1107,7 @@ function ProcHead({ p, compact }) {
       ${p.descFlag && html`<div className="warn"><b>Pendiente de validación.</b> ${p.descFlag}</div>`}
       ${p.variants && html`<div className="variants"><div className="lbl">Variantes documentadas</div>${p.variants.map(v => html`<div key=${v}>${v}</div>`)}</div>`}
       ${p.notes.length > 0 && html`<div className="notes"><div className="lbl">Notas del documento</div>
-        ${p.notes.map((n, i) => html`<div key=${i} className="note"><span>${n.text}</span><span className="pg">p. ${n.page}</span>${n.flag && html`<div className="warn small">${n.flag}</div>`}</div>`)}</div>`}
+        ${p.notes.map((n, i) => html`<div key=${i} className="note"><span>${n.text}</span><span className="pg">${pg(n.page)}</span>${n.flag && html`<div className="warn small">${n.flag}</div>`}</div>`)}</div>`}
       ${p.forms.length > 0 && html`<div className="forms-row"><span className="lbl">Formularios mencionados</span>${p.forms.map(f => html`<${FormChip} key=${f} f=${f} />`)}<button className="link small" onClick=${() => openGloss("")}>Ver glosario →</button></div>`}
     </div>`}
   </header>`;
@@ -1158,7 +1166,7 @@ function Result({ s, p, onNav }) {
         ${s.sub && html`<${Chip}>${s.sub}<//>`}
         ${s.forms && html`<${Chip} tone="form">${s.forms}<//>`}
       </div>
-      <span className="pg">Fuente: p. ${s.page}</span>
+      <span className="pg">Fuente: ${pg(s.page)}</span>
     </div>
     <h3 className="rc-name">${s.name}</h3>
     <div className="rc-grid">
@@ -1177,7 +1185,7 @@ function Result({ s, p, onNav }) {
     <div className="rc-cell"><div className="lbl">Qué sucede en esta etapa</div><div>${s.desc || "Descripción no incluida en el documento fuente."}</div></div>
     ${s.obs.length > 0 && html`<div className="rc-cell"><div className="lbl">Observaciones documentadas</div><ul className="obs">${s.obs.map((o, i) => html`<li key=${i}>${o}</li>`)}</ul></div>`}
     <${EscBox} s=${s} />
-    ${s.flags.length > 0 && html`<div className="warn"><b>Pendiente de validación interna · p. ${s.page}</b><ul>${s.flags.map((f, i) => html`<li key=${i}>${f}</li>`)}</ul></div>`}
+    ${s.flags.length > 0 && html`<div className="warn"><b>Pendiente de validación interna · ${pg(s.page)}</b><ul>${s.flags.map((f, i) => html`<li key=${i}>${f}</li>`)}</ul></div>`}
     <div className="rc-actions">
       <button className="btn" onClick=${() => onNav(-1)} disabled=${idx <= 0}>← Etapa anterior</button>
       <button className="btn" onClick=${() => onNav(1)} disabled=${idx >= p.stages.length - 1}>Etapa siguiente →</button>
@@ -1409,7 +1417,7 @@ function Ficha({ p, openStage }) {
                 ${s.conc && html`<span className="anchor conc-a">↔ ${s.conc}</span>`}
                 ${s.esc && html`<span className="anchor esc-a">Escalamiento: ${escInfo(s).cond}</span>`}
                 ${s.flags.length > 0 && html`<span className="anchor warn-a">Validar</span>`}
-                <span className="pg">p. ${s.page}</span>
+                <span className="pg">${pg(s.page)}</span>
               </div>
               ${(detail || isOpen) && html`<div className="tl-detail">
                 ${s.desc && html`<div>${s.desc}</div>`}
@@ -1422,14 +1430,14 @@ function Ficha({ p, openStage }) {
           </li>
         <//>`; })}
     </ol>` : html`<div className="tablewrap"><table className="tbl">
-      <thead><tr><th>Etapa</th><th>Tiempo aproximado</th><th>Desde cuándo se cuenta</th>${detail && html`<th>Descripción</th>`}<th>Escalamiento</th><th>Pág.</th></tr></thead>
+      <thead><tr><th>Etapa</th><th>Tiempo aproximado</th><th>Desde cuándo se cuenta</th>${detail && html`<th>Descripción</th>`}<th>Escalamiento</th><th>Fuente</th></tr></thead>
       <tbody>${list.map(s => html`<tr key=${s.id} onClick=${() => openStage(s)} className="clickrow">
         <td><b>${s.name}</b>${s.sub ? html`<div className="muted small">${s.sub}</div>` : null}${s.flags.length ? html`<div className="badge-warn">Validar</div>` : null}</td>
         <td className="mono">${s.t || html`<span className="muted">${NO_TIME}</span>`}</td>
         <td>${s.start}</td>
         ${detail && html`<td>${s.desc || "—"}${s.obs.map((o, i) => html`<div key=${i} className="muted small">· ${o}</div>`)}</td>`}
         <td>${s.esc ? html`<span>${s.esc}</span>${s.resp ? html`<div className="muted small">Resp.: ${s.resp}</div>` : null}` : html`<span className="muted">${NO_ESC}</span>`}</td>
-        <td className="mono">${s.page}</td>
+        <td className="mono">${pg(s.page)}</td>
       </tr>`)}</tbody>
     </table></div>`}
   </div>`;
@@ -1536,7 +1544,7 @@ function Alerts({ openStage }) {
           </div>
           <div className="al-procs">
             <span className="lbl">Aplica a ${count(r)} ${count(r) === 1 ? "proceso" : "procesos"}</span>
-            <div className="al-chips">${r.items.map(s => html`<button key=${s.id} className="al-chip" onClick=${() => openStage(s)} title="Abrir esta etapa">${s.procName}${s.sub ? html`<small> · ${s.sub.replace("Solicitud de la ", "")}</small>` : null}<span className="pg">p. ${s.page}</span></button>`)}</div>
+            <div className="al-chips">${r.items.map(s => html`<button key=${s.id} className="al-chip" onClick=${() => openStage(s)} title="Abrir esta etapa">${s.procName}${s.sub ? html`<small> · ${s.sub.replace("Solicitud de la ", "")}</small>` : null}<span className="pg">${pg(s.page)}</span></button>`)}</div>
           </div>
         </div>`)}
       </div>
@@ -1562,11 +1570,11 @@ function Audit({ openStage }) {
       <div><b>${flagged.length + pnotes.length + AUDIT_GENERAL.length}</b><span>puntos a validar</span></div>
     </div>
     <h3 className="h3">Observaciones generales</h3>
-    <div className="audit-list">${AUDIT_GENERAL.map((a, i) => html`<div key=${i} className="audit-item"><${Chip} tone="warn">${a.type}<//><div>${a.text}</div><span className="pg">p. ${a.page}</span></div>`)}
-      ${pnotes.map((a, i) => html`<div key=${"n" + i} className="audit-item"><${Chip} tone="warn">${a.p.name}<//><div>${a.text}</div><span className="pg">p. ${a.page}</span></div>`)}</div>
+    <div className="audit-list">${AUDIT_GENERAL.map((a, i) => html`<div key=${i} className="audit-item"><${Chip} tone="warn">${a.type}<//><div>${a.text}</div><span className="pg">${pg(a.page)}</span></div>`)}
+      ${pnotes.map((a, i) => html`<div key=${"n" + i} className="audit-item"><${Chip} tone="warn">${a.p.name}<//><div>${a.text}</div><span className="pg">${pg(a.page)}</span></div>`)}</div>
     <h3 className="h3">Por etapa</h3>
     <div className="audit-list">${flagged.map(s => html`<button key=${s.id} className="audit-item btnlike" onClick=${() => openStage(s)}>
-      <${Chip}>${s.procName}<//><div><b>${s.name}</b>${s.sub ? ` · ${s.sub}` : ""}<ul>${s.flags.map((f, i) => html`<li key=${i}>${f}</li>`)}</ul></div><span className="pg">p. ${s.page}</span></button>`)}</div>
+      <${Chip}>${s.procName}<//><div><b>${s.name}</b>${s.sub ? ` · ${s.sub}` : ""}<ul>${s.flags.map((f, i) => html`<li key=${i}>${f}</li>`)}</ul></div><span className="pg">${pg(s.page)}</span></button>`)}</div>
     <h3 className="h3">Reglas aplicadas</h3>
     <ul className="rules">
       <li>Cuando el documento no indica tiempo se muestra «${NO_TIME}».</li>
@@ -1596,7 +1604,7 @@ const GLOSS = [
   { term: "I-601", cat: "uscis", official: "Solicitud de perdón de causales de inadmisibilidad", plain: "Perdón para causales de inadmisibilidad.", pdf: { text: "I-601 Es el Perdon", page: 12 } },
   { term: "I-601A", cat: "uscis", official: "Solicitud de perdón provisional por presencia ilegal", plain: "Perdón provisional que se tramita antes de salir a la entrevista consular.", pdf: { text: "Segundos Recibos iniciales que nos envia USCIS. Aprobación: 42.5 meses aproximadamente después de los recibos iniciales.", page: 11 } },
   { term: "I-751", cat: "uscis", official: "Petición para cancelar las condiciones de residencia", plain: "Quitar las condiciones a una residencia condicional de 2 años.", pdf: { text: "Remoción de las condiciones de una Recidencia condicionada. No se puede renovar la LPR condicionada y tenemos 90 días antes del vencimiento para meter la solicitud", page: 19 } },
-  { term: "I-765", cat: "uscis", official: "Solicitud de autorización de empleo", plain: "Permiso de trabajo (EAD).", pdf: { text: "Visa T: «llegada del BONA FIDE … Esta es la respuesta de la I-765». REG AOS: «Si no se sometió la 765, debemos notificar que hay que trabajar el paquete para el EAD.»", page: 5 } },
+  { term: "I-765", cat: "uscis", official: "Solicitud de autorización de empleo", plain: "Permiso de trabajo (EAD).", pdf: { text: "Visa T: «llegada del BONA FIDE … Esta es la respuesta de la I-765» y «Si no se sometió la 765, debemos notificar que hay que trabajar el paquete para el EAD.»", page: 5 } },
   { term: "I-765WS", cat: "uscis", official: "Hoja de trabajo del formulario I-765", plain: "Hoja de necesidad económica que acompaña el permiso de trabajo de DACA.", pdf: { text: "Recibo inicial DACA: I-821D / I-765WS", page: 17 } },
   { term: "I-797C", cat: "uscis", official: "Aviso de acción", plain: "Aviso de recibo de USCIS. Trae el número de recibo y la fecha de recibo (Received Date) que se usa en la calculadora.", pdf: null },
   { term: "I-821D", cat: "uscis", official: "Consideración de acción diferida para los llegados en la infancia", plain: "Solicitud inicial o renovación de DACA.", pdf: { text: "Su objetivo es proteger temporalmente de la deportación a ciertos inmigrantes indocumentados que llegaron al país siendo menores de edad, conocidos comúnmente como \"Dreamers\"", page: 15 } },
@@ -1626,12 +1634,16 @@ const GLOSS = [
   { term: "FOIA", cat: "term", official: "Freedom of Information Act", plain: "Solicitud de expediente al gobierno.", pdf: { text: "Investigación que se realiza para conocer el Historial criminal y las entradas y salidas en los Estados Unidos", page: 17 } },
   { term: "SSN", cat: "term", official: "Social Security Number", plain: "Número de seguro social.", pdf: { text: "Pasando 4 meses el Cl puede acercarse a las oficinas del social.", page: 1 } },
   // Términos internos de la firma
-  { term: "Fully", cat: "int", official: "Término interno", plain: "Expediente con documentos completos.", pdf: { text: "FOLLOW UP reúne los documentos hasta estar Fully (ya están completos).", page: 1 } },
-  { term: "RFA", cat: "int", official: "Ready For Assembly", plain: "Listo para armar el paquete.", pdf: { text: "Esta listo para iniciar el ensamblado del paquete. (first draf)", page: 1 } },
+  { term: "Fully", cat: "int", official: "Término interno", plain: "Expediente con documentos completos.", pdf: { text: "FOLLOW UP reúne los documentos hasta estar Fully (ya están completos).", page: 3 } },
+  { term: "RFA", cat: "int", official: "Ready For Assembly", plain: "Listo para armar el paquete.", pdf: { text: "Esta listo para iniciar el ensamblado del paquete. (first draf)", page: 3 } },
   { term: "Case Review", cat: "int", official: "Etapa interna", plain: "Revisión de la declaración con el cliente.", pdf: { text: "Se realiza una revisión de la declaración con el cliente", page: 1 } },
   { term: "Missing Receipts (Tier 2)", cat: "int", official: "Criterio interno de escalamiento", plain: "Solicitud cuando no llegan los recibos iniciales.", pdf: { text: "Pasando los 180 días naturales se puede solicitar un Missing Receipts (Tier2)", page: 1 } },
   { term: "E-Request (Tier 2)", cat: "int", official: "Criterio interno de escalamiento", plain: "Solicitud de servicio ante USCIS cuando una etapa supera el tiempo documentado.", pdf: { text: "Pasando los 15 meses se puede solicitar un E-Request (Tier2)", page: 1 } },
   { term: "BO", cat: "int", official: "Sin definición en el documento", plain: "El documento usa «se puede solicitar a BO» sin explicar la sigla. Validar internamente.", pdf: { text: "Si pasa los 16 meses se puede solicitar a BO", page: 11 }, flag: true },
+  { term: "DCL", cat: "int", official: "Sin definición en el documento", plain: "Se usa en VAWA (Pre-Wellcome y Writters) y en I-751 VAWA PLUS. Validar internamente.", pdf: { text: "Se toma la DCL y se hace la pre-wellcome … · Writters: Se redacta la DCL", page: "act" }, flag: true },
+  { term: "LSU", cat: "int", official: "Sin definición en el documento", plain: "Etapa interna de VAWA posterior al Packet Assambled. Validar el significado de la sigla.", pdf: { text: "Se hacen las correcciones del primer paquete ensamblado con el atty", page: "act" }, flag: true },
+  { term: "Pre-Wellcome", cat: "int", official: "Etapa interna de VAWA", plain: "Entrevista con psicología donde se toma la DCL y se solicitan documentos.", pdf: { text: "Se toma la DCL y se hace la pre-wellcome (Solicitud de documentos) Dura como 3 horas. Sale ensamblado de formas y documentos", page: "act" } },
+  { term: "Writters", cat: "int", official: "Etapa interna de VAWA", plain: "Redacción de la DCL.", pdf: { text: "Se redacta la DCL", page: "act" } },
   { term: "TL", cat: "int", official: "Team Leader", plain: "Líder de equipo.", pdf: { text: "Si pasaon los 12 meses se escala con TL pra resometer el FOIA", page: 17 } },
   { term: "Cl / CL", cat: "int", official: "Cliente", plain: "Abreviatura de cliente en el documento.", pdf: { text: "este tiempo se le brinda al CL", page: 1 } },
 ];
@@ -1666,7 +1678,7 @@ function Glossary({ initial, setProcAndGo }) {
         <div className="g-body">
           <div className="g-official">${g.official}</div>
           <div className="g-plain">${g.plain}</div>
-          ${g.pdf && html`<div className=${"g-pdf" + (g.flag ? " flag" : "")}><span className="lbl">En el documento</span><span>“${g.pdf.text}”</span><span className="pg">p. ${g.pdf.page}</span></div>`}
+          ${g.pdf && html`<div className=${"g-pdf" + (g.flag ? " flag" : "")}><span className="lbl">En el documento</span><span>“${g.pdf.text}”</span><span className="pg">${pg(g.pdf.page)}</span></div>`}
           ${ps.length > 0 && html`<div className="g-procs"><span className="lbl">Aparece en</span>${ps.map(k => html`<button key=${k} className="al-chip" onClick=${() => setProcAndGo(k)}>${PBY[k].name}</button>`)}</div>`}
         </div>
       </article>`; })}</div>
@@ -1722,7 +1734,7 @@ function App() {
       ${showCalc && html`<aside className="calc-wrap" aria-label="Tiempos publicados por USCIS"><${Calculator} setUsNote=${setUsNote} /></aside>`}
       <main className="main">${showCalc && html`<${ProcBar} proc=${proc} setProc=${setProc} goHome=${goHome} />`}${view === "ficha" && !p && !kw ? html`<div className="placeholder big">Selecciona un proceso a la izquierda para ver su ficha completa: línea de tiempo, tabla de etapas, notas y formularios.</div>` : main}</main>
     </div>
-    <footer className="foot">Fuente única: CS Tiempos de Procesamiento (PDF, 24 páginas). Las referencias «p.» indican la página del PDF.</footer>
+    <footer className="foot">Fuente única: CS Tiempos de Procesamiento (PDF, 24 páginas) con su actualización de diciembre 2026. «p.» indica la página del PDF; «Act. dic 2026», un dato nuevo o modificado en la actualización.</footer>
   </div>`;
 }
 
