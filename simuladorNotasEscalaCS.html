@@ -227,7 +227,7 @@ table.tb tr.clk{cursor:pointer}table.tb tr.clk:hover td{background:#1c2330}
 .hov{position:absolute;right:20px;top:-14px;background:#fff;border:1px solid #ddd;border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;gap:2px;padding:3px 4px;z-index:5}
 .slm:hover .hov{display:flex}
 .hov button{background:none;border:0;border-radius:6px;padding:4px 6px;font-size:14px;color:#555}.hov button:hover{background:#f0f0f0}
-.fimg{max-width:300px;max-height:220px;border:1px solid #ddd;border-radius:8px;display:block;margin-top:6px}
+.fimg{max-width:360px;max-height:280px;border:1px solid #ddd;border-radius:8px;display:block;margin-top:6px;cursor:zoom-in}
 .fchip{display:inline-flex;gap:6px;align-items:center;border:1px solid #ddd;border-radius:8px;padding:5px 10px;margin-top:6px;font-size:12px;background:#fafafa}
 .fn{font-size:11.5px;color:#444;margin-top:4px;display:flex;gap:4px;align-items:center}
 .sl-comp{margin:0 18px 12px;border:1px solid #868686;border-radius:10px;position:relative;background:#fff}
@@ -297,6 +297,8 @@ table.tb tr.clk{cursor:pointer}table.tb tr.clk:hover td{background:#1c2330}
 .skill{display:grid;grid-template-columns:240px 1fr 54px;gap:10px;align-items:center;margin:7px 0;font-size:12.5px}
 @media(max-width:1100px){.lvgrid{grid-template-columns:1fr 1fr}.cmp,.two,.three{grid-template-columns:1fr}.crit{grid-template-columns:1fr}}
 #topbar select{background:#171a21;color:#e8edf3;border:1px solid #617073;border-radius:7px;padding:6px 8px;font:inherit;font-size:12.5px;max-width:240px}#topbar select option{background:#171a21;color:#e8edf3}
+.sl-comp.drop,#slComp.drop{outline:2px dashed #1264a3;outline-offset:-2px;background:#f0f7ff}.lbx{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 30px 30px}.lbx img{max-width:94vw;max-height:84vh;border-radius:6px;background:#fff}.lbx .lbh{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;color:#fff;font-size:14px}.lbx .lbh button{background:none;border:0;color:#fff;cursor:pointer}
+#slDir{flex:1;overflow:auto;background:#fff;color:#1d1c1d}.sl-main.dirview #slMsgs,.sl-main.dirview #slComp{display:none}.dirdoc{max-width:820px;margin:0 auto;padding:22px 32px 60px;font-size:14.5px;line-height:1.45}.dirdoc h1{font-size:26px;margin:6px 0 14px}.dirdoc .dsub{text-decoration:underline;margin-bottom:10px}.dirdoc p{margin:0 0 9px}
 </style>
 </head>
 <body>
@@ -1281,17 +1283,19 @@ function renderComposer(){const c=$('#slComp'),ch=CHANNELS.find(x=>x.id===S.chan
  c.innerHTML=`<div class="fb"><button data-f="*">B</button><button data-f="_"><i>I</i></button><button data-f="~"><s>S</s></button><button data-f="\`">&lt;/&gt;</button><button data-l="b">• Lista</button><button data-l="n">1. Lista</button></div>
  ${p.length?`<div style="padding:8px 10px;display:flex;gap:8px;flex-wrap:wrap">${p.map((f,i)=>`<span class="fchip">${f.src?`<img src="${f.src}" style="width:34px;height:34px;object-fit:cover;border-radius:4px">`:ic('file')} ${esc(f.name)} <button data-rm="${i}" style="border:0;background:none;color:#c01343">${ic('x')}</button></span>`).join('')}</div>`:''}
  <textarea id="slTxt" rows="1" placeholder="Enviar un mensaje a 🔒${esc(ch.name)}"></textarea>
- <div class="tl"><button class="plus" id="slPlus" title="Adjuntar">${ic('plus')}</button><button id="slAa" title="Formato">Aa</button><button id="slEmo" title="Emoji">${ic('smile')}</button><button id="slAt" title="Mencionar">${ic('at')}</button><button data-na="Video clip">${ic('video')}</button><button data-na="Audio clip">${ic('mic')}</button><button data-na="Atajos">/</button><span class="sp"></span><button class="sl-send" id="slSend" disabled title="Enviar">${ic('send')}</button></div><input type="file" id="slFile" class="hidden">`;
+ <div class="tl"><button class="plus" id="slPlus" title="Adjuntar">${ic('plus')}</button><button id="slAa" title="Formato">Aa</button><button id="slEmo" title="Emoji">${ic('smile')}</button><button id="slAt" title="Mencionar">${ic('at')}</button><button data-na="Video clip">${ic('video')}</button><button data-na="Audio clip">${ic('mic')}</button><button data-na="Atajos">/</button><span class="sp"></span><button class="sl-send" id="slSend" disabled title="Enviar">${ic('send')}</button></div><input type="file" id="slFile" class="hidden" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv">`;
  const t=$('#slTxt'),send=$('#slSend');t.value=S.drafts[S.channel]||'';
  const upd=()=>{send.disabled=!(t.value.trim()||(pend[S.channel]||[]).length);t.style.height='auto';t.style.height=Math.min(180,t.scrollHeight)+'px';S.drafts[S.channel]=t.value;persist();mentionCheck(t)};
  t.oninput=upd;upd();
  t.onkeydown=e=>{if(slMention&&['ArrowDown','ArrowUp','Enter','Tab','Escape'].includes(e.key)){e.preventDefault();mentionKey(e.key,t);return}if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doSend()}};
  const doSend=()=>{const v=t.value;const f=pend[S.channel]||[];if(!v.trim()&&!f.length)return;pend[S.channel]=[];t.value='';S.drafts[S.channel]='';sendMsg(S.channel,v,f);renderComposer()};
  send.onclick=doSend;
- $('#slPlus').onclick=e=>{e.stopPropagation();const p=popup($('#slPlus'),`<div class="pi" data-up>${ic('clip')} Subir desde tu computadora</div><div class="pi" style="font-size:11px;color:#777;cursor:default">Evidencia ficticia</div><div class="pi" data-ev="calls">${ic('image')} Historial de llamadas</div><div class="pi" data-ev="audio">${ic('image')} Monitor de audio</div><div class="pi" data-ev="crm">${ic('image')} Error del CRM</div>`);
-  $('[data-up]',p).onclick=()=>{p.remove();$('#slFile').click()};$$('[data-ev]',p).forEach(b=>b.onclick=()=>{p.remove();(pend[S.channel]=pend[S.channel]||[]).push({name:EVID[b.dataset.ev],src:evidSrc(b.dataset.ev),fake:true});renderComposer();$('#slTxt').focus()})};
- $('#slFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const add=src=>{(pend[S.channel]=pend[S.channel]||[]).push({name:f.name,src});renderComposer()};
-  if(/^image\//.test(f.type)&&f.size<1500000){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(f)}else{if(/^image\//.test(f.type))toast('Imagen muy grande: se adjunta solo el nombre del archivo.');add(null)}};
+ $('#slPlus').onclick=e=>{e.stopPropagation();$('#slFile').click()};
+ $('#slFile').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+ t.onpaste=e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length){e.preventDefault();addFiles(fs)}};
+ ['dragover','dragenter'].forEach(ev=>c.addEventListener(ev,e=>{e.preventDefault();c.classList.add('drop')}));
+ ['dragleave','drop'].forEach(ev=>c.addEventListener(ev,e=>{e.preventDefault();c.classList.remove('drop')}));
+ c.addEventListener('drop',e=>{const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(fs.length)addFiles(fs)});
  $('#slAa').onclick=()=>c.classList.toggle('fmt');
  $('#slEmo').onclick=e=>{e.stopPropagation();emojiPop($('#slEmo'),em=>{ins(t,em);upd();t.focus()})};
  $('#slAt').onclick=()=>{ins(t,'@');upd();t.focus()};
@@ -1303,8 +1307,8 @@ function ins(t,s){const a=t.selectionStart,b=t.selectionEnd;t.value=t.value.slic
 function sendMsg(ch,text,files){const now=Date.now();const m={id:uid(),author:S.user,time:clock(now),ts:now,day:'Hoy',text:text.trim(),reacts:{},replies:[],own:true,files:files||[]};S.slack[ch].push(m);persist();renderMsgs(true)}
 /* ---------- @menciones ---------- */
 function mentionCheck(t){const pre=t.value.slice(0,t.selectionStart);const m=pre.match(/@([^\n@]{0,24})$/);closeMention();if(!m||/\s\s/.test(m[1]))return;const q=norm(m[1]).trim();
- const people=DB.config.responsables.map(r=>({n:r.name,d:r.dept})).concat(PEOPLE.filter(p=>!DB.config.responsables.some(r=>r.name===p)).map(p=>({n:p,d:''})));
- if(/\s$/.test(m[1])&&people.some(p=>norm(p.n).trim()===q))return;const list=people.filter(p=>!q||norm(p.n).includes(q)).slice(0,6);if(!list.length)return;
+ const people=peopleList();
+ if(/\s$/.test(m[1])&&people.some(p=>norm(p.n).trim()===q))return;const list=people.filter(p=>!q||norm(p.n).includes(q)).slice(0,8);if(!list.length)return;
  const box=document.createElement('div');box.className='pop';box.style.cssText='bottom:100%;left:10px;margin-bottom:4px;min-width:220px';box.innerHTML=list.map((p,i)=>`<div class="pi ${i?'':'hl'}" data-n="${esc(p.n)}">${avatar(p.n,20)} ${esc(p.n)} <span style="opacity:.6;font-size:11px">${esc(p.d)}</span></div>`).join('');$('#slComp').appendChild(box);slMention={box,i:0,n:list.length,start:t.selectionStart-m[0].length};
  $$('.pi',box).forEach(x=>x.onmousedown=e=>{e.preventDefault();pickMention(t,x.dataset.n)})}
 function closeMention(){if(slMention){slMention.box.remove();slMention=null}}
@@ -1324,6 +1328,16 @@ function renderThread(){const th=$('#slTh');if(!th)return;if(!S.thread||S.thread
  $('[data-em]',th).onclick=e=>{e.stopPropagation();emojiPop(e.currentTarget,em=>{ins(t,em);t.oninput();t.focus()})};
  $$('[data-rdel]',th).forEach(x=>x.onclick=()=>{const id=x.closest('[data-rid]').dataset.rid;m.replies=m.replies.filter(r=>r.id!==id);persist();renderMsgs();renderThread()});
  $$('[data-rx]',th).forEach(b=>b.onclick=()=>{toggleReact(m,b.dataset.rx);renderMsgs();renderThread()});$$('[data-rxadd]',th).forEach(b=>b.onclick=e=>{e.stopPropagation();emojiPop(b,em=>{toggleReact(m,em);renderMsgs();renderThread()})})}
+
+/* ---- adjuntos tipo chat: varias imágenes, pegar, arrastrar, ampliar ---- */
+function shrinkImg(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const M=1400,k=Math.min(1,M/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.82))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(file)})}
+async function addFiles(fs){const ch=S.channel;const list=pend[ch]=pend[ch]||[];
+ for(const f of fs){if(list.length>=10){toast('Máximo 10 archivos por mensaje');break}
+  if(/^image\//.test(f.type)){const src=await shrinkImg(f);if(src)list.push({name:f.name&&f.name!=='image.png'?f.name:'Captura '+clock(Date.now())+'.jpg',src});else toast('No se pudo leer la imagen: '+f.name)}
+  else list.push({name:f.name,src:null})}
+ if(S.channel===ch)renderComposer();const t=$('#slTxt');if(t)t.focus()}
+function lightbox(src,name){const m=document.createElement('div');m.className='lbx';m.innerHTML=`<div class="lbh"><span>${esc(name)}</span><button>${ic('x')}</button></div><img src="${src}" alt="">`;m.onclick=e=>{if(e.target.tagName!=='IMG')m.remove()};document.body.appendChild(m);const k=e=>{if(e.key==='Escape'){m.remove();document.removeEventListener('keydown',k)}};document.addEventListener('keydown',k)}
+document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('.fimg');if(im)lightbox(im.src,im.alt)});
 /* ============================ MÓDULO 4 · EVALUACIÓN ============================ */
 function hasTerm(nt,dg,term){term=String(term).trim();if(!term)return false;
  if(/^[\d\s().+-]{7,}$/.test(term)){const d=digs(term);return d.length>=7&&dg.includes(d)}
@@ -1561,6 +1575,24 @@ function init(){load();ensureScreens();
  const go=()=>{if(DB.session&&DB.session.free){S=DB.session;EX=CASES().find(e=>e.id===S.exId);if(!EX)return startFree(CASES()[0].id,S.user||DB.lastUser);renderWork()}else startFree(CASES()[0].id,DB.lastUser)};
  if(DB.session&&DB.session.free||DB.lastUser)return go();
  askText('Bienvenido','Escribe tu nombre para firmar tus notas y mensajes','').then(v=>{DB.lastUser=(v&&v.trim())||'Colaborador';go()})}
+
+/* ---------------- DIRECTORIO (pestaña de tier-1) ---------------- */
+const DIRECTORIO=[["Openers", "Cristina Ibarra, Carlos Pérez (Evaluación inicial para venta de consultas)."], ["DVS", "Leonardo Pazos, Gisela Zapata (Citas de Intake/Consulta, pago inicial del caso, Reescreening para venta a proceso laterales)."], ["WP", "Cristian Cazarez ( No ha llegado el paquete de bienvenida)"], ["PWI", "Alicia Soria, Raúl Escalante (Solicitud de documentos. Es el paso siguiente a DVS: se agenda PWI/PCR, así como Non-VAWAs tres semanas después. Paquete de Bienvenida para llenado)."], ["PCR", "Juan carlos sandoval, Cristian perez"], ["Ident to Go", "Saúl Romero (Huellas, envío de documento de la cita, cuando no les quieren tomar la cita y atención inmediata)."], ["LSU", "Natasha Peniche (Cita inicial con abogado – Welcome Call, confirmación de datos para envío de documentos)."], ["Writers", "Itzia Rivera, César Gálvez."], ["Packets", "Juan Carlos Sandoval, Víctor Mendoza (Todo lo relacionado con FOIA, Certificación U y obtención de reportes)."], ["PMO", "Irving Lima Ovando."], ["Agendas de CR", "Claudia Arce, Sergio Campos (Case Reviews agendados)."], ["Citas Biometricos USCIS", "Elisa Urban"], ["BO", "Brenda Piña, Elisa Urbán, Cristopher Zepeda Mendoza (Llamadas con migración, casos enviados a migración que llevan mucho tiempo sin respuesta para solicitar un e-Request, cartas de representación)."], ["Call Backs", "Nallely Ratia, Juan Becerril (Cuando el cliente tiene una llamada agendada con un abogado que no es la Welcome Call)."], ["RFE", "Agustín Nava, Consuelo García (Casos enviados a migración que solicitan evidencia adicional)."], ["Compliance", "Nayeli Sánchez, Daniela Silva (Cambios de casos, No Contact Letter)."], ["Litigation Mandamus", "Paula Romo (Demoras excesivas en la respuesta de aplicaciones)."], ["CR WbyW", "Gibrán Alcerreca (Casos enviados a migración que fueron enviados hace mucho tiempo; se vuelve a leer su paquete para realizar un Case Review)."], ["Incoming Mail", "Luz Salgado (Recibos o documentos que no se encuentran cargados en Drop)."], ["Collections", "Renata Ramírez, José Alejandro García (Cobro de mensualidades)."], ["CS", "Dania Garcia,Oskar García, Alejandro Valdez (, información sobre el estatus del caso y confirmación de si ya fue enviado a USCIS)."], ["LEA", "Kevin Miranda"]];
+function renderSlHead(){const c=CHANNELS.find(x=>x.id===S.channel),h=$('#slHead');const hasDir=c.id==='tier-1';if(!hasDir)S.slTab='msgs';const dir=hasDir&&S.slTab==='dir';
+ h.innerHTML=`<div class="sl-hd"><h3><span style="color:#888;font-size:14px">${ic('lock')}</span>${esc(c.name)}</h3><span class="tp">${esc(c.topic||'')}</span><div class="rt"><span data-na="Miembros">${ic('users')} ${c.n}</span><span data-na="Huddle">${ic('video')}</span><span data-na="Notificaciones">${ic('bell')}</span><span data-na="Buscar">${ic('search')}</span><span data-na="Más">${ic('more')}</span></div></div>
+ <div class="sl-tabs"><span class="t ${dir?'':'sel'}" data-tab="msgs">${dir?'':'● '}Mensajes</span><span class="t" data-na="Archivos y enlaces">${ic('file')} Archivos y enlaces</span>${hasDir?`<span class="t ${dir?'sel':''}" data-tab="dir">${dir?'● ':''}Directorio</span>`:''}<span class="t" data-na="Pines">${ic('pin')} Pines</span><span class="t" data-na="Agregar pestaña">${ic('plus')}</span></div>`;
+ $$('[data-na]',h).forEach(e=>e.onclick=()=>na(e.dataset.na));
+ $$('[data-tab]',h).forEach(e=>e.onclick=()=>{S.slTab=e.dataset.tab;renderSlHead();persist()});
+ const main=$('.sl-main');if(main)main.classList.toggle('dirview',dir);
+ let d=$('#slDir');if(!d&&main){d=document.createElement('div');d.id='slDir';main.insertBefore(d,$('#slMsgs'))}
+ if(d){d.style.display=dir?'':'none';if(dir)d.innerHTML=`<div class="dirdoc"><h1>Directorio</h1><div class="dsub">Tier 1</div>${DIRECTORIO.map(r=>{const m=r[1].match(/^(.*?)(\s*\(.*\)\.?)?$/);return `<p><b>${esc(r[0])}:</b> ${esc(r[1])}</p>`}).join('')}</div>`}}
+
+/* ---- @menciones: personas del Directorio ---- */
+const titleCase=n=>n.split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1).toLowerCase():w).join(' ');
+function dirPeople(){const out=[],seen={};DIRECTORIO.forEach(([team,txt])=>{const names=txt.replace(/\(.*$/s,'').replace(/[.\s]+$/,'');names.split(',').map(x=>x.trim()).filter(Boolean).forEach(raw=>{const n=raw===raw.toLowerCase()||/ [a-záéíóúñ]/.test(raw)?titleCase(raw):raw;const k=norm(n).trim();if(seen[k]){if(!seen[k].d.split(' · ').includes(team))seen[k].d+=' · '+team;return}seen[k]={n,d:team};out.push(seen[k])})});return out}
+function peopleList(){const l=[],seen={};const add=(n,d)=>{const k=norm(n).trim();if(seen[k]){if(d&&!seen[k].d)seen[k].d=d;return}seen[k]={n,d:d||''};l.push(seen[k])};
+ dirPeople().forEach(p=>add(p.n,p.d));DB.config.responsables.forEach(r=>add(r.name,r.dept));PEOPLE.forEach(p=>add(p,''));return l}
+function allNames(){return [...new Set(peopleList().map(p=>p.n))].sort((a,b)=>b.length-a.length)}
 
 </script>
 </body>
